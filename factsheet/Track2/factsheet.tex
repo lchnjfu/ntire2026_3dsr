@@ -1,0 +1,67 @@
+\documentclass[10pt,twocolumn,letterpaper]{article}
+
+\usepackage{cvpr}
+\usepackage{times}
+\usepackage{epsfig}
+\usepackage{graphicx}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{color}
+\usepackage{pifont}
+\usepackage{booktabs}
+\usepackage{multirow}
+\newcommand{\tabincell}[2]{\begin{tabular}{@{}#1@{}}#2\end{tabular}}
+\usepackage[pagebackref=true,breaklinks=true,letterpaper=true,colorlinks,bookmarks=false]{hyperref}
+
+\begin{document}
+\title{Fact Sheet for ``NTIRE 2026 3D Content Super-Resolution Challenge'' \\ Track 2: Realistic Degradation}
+\maketitle
+
+\section{Team Name}
+wuming
+
+\section{Method}
+
+\noindent \textbf{Method Name.}
+Direct Gaussian Rendering (Baseline Optimal)
+
+\noindent \textbf{Introduction.}
+
+For Track 2 (realistic degradation), our method directly renders the original LR-degraded 3DGS PLY model at the target resolution without any training or parameter modification. Through extensive experiments with various training strategies (different loss functions, learning rates, training iterations, rendering resolutions, densification strategies, and SR model targets), we conclusively determined that \textit{no training configuration improves upon the original PLY rendering quality} for Track 2.
+
+\noindent \textbf{Analysis.}
+Track 2's degradation pipeline involves blur, noise, JPEG compression, and downsampling --- a significantly more complex degradation than Track 1's bicubic-only downsampling. Our analysis reveals three key factors:
+
+\begin{enumerate}
+\item \textbf{Unreliable pseudo-GT}: The HAT SR model was trained on natural image degradation, not on the specific realistic degradation pipeline of Track 2. The resulting pseudo-GT targets contain artifacts that mislead Gaussian optimization.
+
+\item \textbf{Overfitting to inconsistent targets}: Training against these unreliable targets moves Gaussian parameters away from the true ground truth distribution, degrading novel-view rendering quality.
+
+\item \textbf{Optimal LR representation}: The original PLY model, despite being trained on degraded images, captures the best achievable 3D representation given the available information. Additional optimization introduces more error than it corrects.
+\end{enumerate}
+
+\noindent \textbf{Pipeline.}
+\begin{enumerate}
+\item Load the original LR-degraded 3DGS PLY model without modification.
+\item Render all test views at target resolution (1368$\times$912) using gsplat differentiable rasterizer with full SH degree 3 and white background.
+\item Compute depth maps via expected depth mode.
+\item Save RGB as JPEG (quality=100) and depth as uint16 PNG (depth $\times$ 256).
+\end{enumerate}
+
+\section{Members}
+Chenghua Li (email: liuchenghua@njfu.edu.cn)
+
+\section{Affiliation}
+Nanjing Forestry University
+
+\section{Result Link}
+Code: \url{https://github.com/lchnjfu/ntire2026_3dsr}
+
+Pretrained models (original PLY files): \url{https://drive.google.com/drive/folders/1WIKTBbJPt46W1ZtXV91MYDORUKGNbK8L?usp=sharing}
+
+Results are included in the submission ZIP file.
+
+\section{Submission File}
+This ZIP contains: factsheet (tex + pdf), source code with README, and test results.
+
+\end{document}

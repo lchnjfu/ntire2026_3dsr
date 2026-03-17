@@ -1,0 +1,77 @@
+\documentclass[10pt,twocolumn,letterpaper]{article}
+
+\usepackage{cvpr}
+\usepackage{times}
+\usepackage{epsfig}
+\usepackage{graphicx}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{color}
+\usepackage{pifont}
+\usepackage{booktabs}
+\usepackage{multirow}
+\newcommand{\tabincell}[2]{\begin{tabular}{@{}#1@{}}#2\end{tabular}}
+\usepackage[pagebackref=true,breaklinks=true,letterpaper=true,colorlinks,bookmarks=false]{hyperref}
+
+\begin{document}
+\title{Fact Sheet for ``NTIRE 2026 3D Content Super-Resolution Challenge'' \\ Track 1: Bicubic Degradation}
+\maketitle
+
+\section{Team Name}
+wuming
+
+\section{Method}
+
+\noindent \textbf{Method Name.}
+Direct Gaussian Refinement with Optimized Training Strategy
+
+\noindent \textbf{Introduction.}
+
+We propose a direct 3D Gaussian Splatting (3DGS) parameter refinement method that optimizes Gaussian attributes (position, color, opacity, scale, rotation) using HAT super-resolution pseudo ground-truth as supervision. Our method achieves strong performance through a carefully designed training strategy with three key components:
+
+\noindent \textbf{1) HAT SR Pseudo-GT Generation.}
+For each training view, we render the input LR PLY at low resolution and apply HAT~\cite{chen2023hat} (Hybrid Attention Transformer, 4$\times$ upscaling) to generate pseudo high-resolution targets. These targets provide texture guidance for Gaussian refinement. The SR targets are precomputed and cached for training efficiency.
+
+\noindent \textbf{2) LR-Resolution Training with High SSIM Weight.}
+A critical finding is that training at the \textit{native LR resolution} (not upscaled) with a high structural similarity (SSIM) loss weight produces significantly better novel-view generalization than the conventional approach of training at higher resolution. Our loss function is:
+\begin{equation}
+\mathcal{L} = \mathcal{L}_1(\hat{I}, I_{\text{SR}}) + \lambda_{\text{SSIM}} \cdot \mathcal{L}_{\text{D-SSIM}}(\hat{I}, I_{\text{SR}})
+\end{equation}
+where $\hat{I}$ is the rendered image, $I_{\text{SR}}$ is the HAT pseudo-GT, and $\lambda_{\text{SSIM}} = 3.0$. Training at LR resolution prevents overfitting to high-frequency SR artifacts that do not correspond to real scene details.
+
+\noindent \textbf{3) Conservative Optimization.}
+We use a low position learning rate ($5 \times 10^{-5}$), short training duration (1000 iterations), and standard 3DGS adaptive density control (clone/split/prune) with gradient threshold $\tau = 2 \times 10^{-4}$. This conservative approach prevents geometric distortion while allowing the model to learn improved color and opacity distributions.
+
+\noindent \textbf{Training Details.}
+\begin{itemize}
+\item Optimizer: Adam with per-parameter-group learning rates
+\item Position LR: $5 \times 10^{-5}$ with log-linear decay to $5 \times 10^{-7}$
+\item Feature LR: $1 \times 10^{-3}$, Opacity LR: $5 \times 10^{-2}$
+\item Warmup: 100 iterations (geometry frozen)
+\item Total iterations: 1000
+\item Densification: iterations 200--900, every 150 steps
+\item Rendering resolution: LR native ($\sim$1370$\times$910)
+\item SH degree: 3 (full spherical harmonics preserved)
+\item Max Gaussians: 5M
+\end{itemize}
+
+\noindent \textbf{Inference.}
+The refined PLY model is rendered at the target resolution (1368$\times$912) using gsplat differentiable rasterizer with white background. Depth maps are computed via expected depth mode and encoded as uint16 PNG (depth $\times$ 256).
+
+\section{Members}
+Chenghua Li (email: liuchenghua@njfu.edu.cn)
+
+\section{Affiliation}
+Nanjing Forestry University
+
+\section{Result Link}
+Code: \url{https://github.com/lchnjfu/ntire2026_3dsr}
+
+Pretrained models (refined PLY files): \url{https://drive.google.com/drive/folders/1WIKTBbJPt46W1ZtXV91MYDORUKGNbK8L?usp=sharing}
+
+Results are included in the submission ZIP file.
+
+\section{Submission File}
+This ZIP contains: factsheet (tex + pdf), source code with README, pre-trained models (refined PLY files), and test results.
+
+\end{document}
